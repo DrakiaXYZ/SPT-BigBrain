@@ -6,9 +6,10 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+#if !SPT5_IL2CPP
 using UnityEngine;
-
 [assembly: TarkovVersion(40743)]
+#endif
 
 namespace DrakiaXYZ.BigBrain.VersionChecker
 {
@@ -44,18 +45,24 @@ namespace DrakiaXYZ.BigBrain.VersionChecker
         /// <returns></returns>
         public static bool CheckEftVersion(ManualLogSource Logger, PluginInfo Info, ConfigFile Config = null)
         {
+            return CheckEftVersion(Logger, Info.Metadata.Name, Info.Metadata.Version.ToString(), Config);
+        }
+
+        internal static bool CheckEftVersion(ManualLogSource logger, string pluginName, string pluginVersion, ConfigFile config = null)
+        {
             int currentVersion = FileVersionInfo.GetVersionInfo(BepInEx.Paths.ExecutablePath).FilePrivatePart;
             int buildVersion = BuildVersion;
             if (currentVersion != buildVersion)
             {
-                string errorMessage = $"ERROR: This version of {Info.Metadata.Name} v{Info.Metadata.Version} was built for Tarkov {buildVersion}, but you are running {currentVersion}. Please download the correct plugin version.";
-                Logger.LogError(errorMessage);
+                string errorMessage = $"ERROR: This version of {pluginName} v{pluginVersion} was built for Tarkov {buildVersion}, but you are running {currentVersion}. Please download the correct plugin version.";
+                logger.LogError(errorMessage);
 
-                if (Config != null)
+#if !SPT5_IL2CPP
+                if (config != null)
                 {
                     // This results in a bogus config entry in the BepInEx config file for the plugin, but it shouldn't hurt anything
                     // We leave the "section" parameter empty so there's no section header drawn
-                    Config.Bind("", "TarkovVersion", "", new ConfigDescription(
+                    config.Bind("", "TarkovVersion", "", new ConfigDescription(
                         errorMessage, null, new ConfigurationManagerAttributes
                         {
                             CustomDrawer = ErrorLabelDrawer,
@@ -66,6 +73,7 @@ namespace DrakiaXYZ.BigBrain.VersionChecker
                         }
                     ));
                 }
+#endif
 
                 return false;
             }
@@ -73,6 +81,7 @@ namespace DrakiaXYZ.BigBrain.VersionChecker
             return true;
         }
 
+#if !SPT5_IL2CPP
         static void ErrorLabelDrawer(ConfigEntryBase entry)
         {
             GUIStyle styleNormal = new GUIStyle(GUI.skin.label);
@@ -114,5 +123,6 @@ namespace DrakiaXYZ.BigBrain.VersionChecker
             public System.Func<object, string> ObjToStr;
             public System.Func<string, object> StrToObj;
         }
+#endif
     }
 }

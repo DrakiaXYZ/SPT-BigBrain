@@ -2,7 +2,11 @@
 using DrakiaXYZ.BigBrain.Internal;
 using EFT;
 using HarmonyLib;
+#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
 using SPT.Reflection.Patching;
+#endif
 using System;
 using System.Reflection;
 
@@ -37,7 +41,7 @@ namespace DrakiaXYZ.BigBrain.Patches
                 Logger.LogError($"Could not remove initially excluded layers for {__instance._owner.Profile.Nickname} ({__instance._owner.name})");
 
                 Logger.LogError(ex);
-                throw ex;
+                throw;
             }
         }
     }

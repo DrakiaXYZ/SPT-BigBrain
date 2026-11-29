@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using DrakiaXYZ.BigBrain.Internal;
 using HarmonyLib;
 using System;
@@ -27,15 +31,24 @@ namespace DrakiaXYZ.BigBrain.Patches
                 __instance._strategy.ManualUpdate();
 
                 // Call the brain update
-                AICoreActionResult<BotLogicDecision, CoreActionResultParams>? result = __instance._strategy.Update(__instance._lastResult);
+                var result = __instance._strategy.Update(__instance._lastResult);
+#if SPT5_IL2CPP
+                if (result != null && result.HasValue)
+#else
                 if (result != null)
+#endif
                 {
+                    var nextResult = result.Value;
                     // If an instance of our action doesn't exist in our dict, add it
-                    BotLogicDecision action = result.Value.Action;
+                    BotLogicDecision action = nextResult.Action;
                     AICoreNode nodeInstance;
                     if (!__instance._nodesDictionary.TryGetValue(action, out nodeInstance))
                     {
+#if SPT5_IL2CPP
+                        nodeInstance = __instance._lazyGetter.Invoke(action);
+#else
                         nodeInstance = __instance._lazyGetter(action);
+#endif
 
                         if (nodeInstance != null)
                         {
@@ -46,15 +59,19 @@ namespace DrakiaXYZ.BigBrain.Patches
                     if (nodeInstance != null)
                     {
                         // If we're switching to a new action, call Start() on the new logic
-                        if (__instance._lastResult.Action != result.Value.Action && nodeInstance is CustomLogicWrapper customLogic)
+                        if (__instance._lastResult.Action != nextResult.Action)
                         {
-                            customLogic.Start();
+#if SPT5_IL2CPP
+                            nodeInstance.TryCast<CustomLogicWrapper>()?.Start();
+#else
+                            (nodeInstance as CustomLogicWrapper)?.Start();
+#endif
                         }
 
                         nodeInstance.UpdateNodeByMain(__instance._lastResult.Data);
                     }
 
-                    __instance._lastResult = result.Value;
+                    __instance._lastResult = nextResult;
                 }
 
                 return false;
@@ -64,7 +81,7 @@ namespace DrakiaXYZ.BigBrain.Patches
             catch (Exception ex)
             {
                 Logger.LogError(ex);
-                throw ex;
+                throw;
             }
 #endif
         }

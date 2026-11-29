@@ -53,7 +53,7 @@ namespace DrakiaXYZ.BigBrain.Internal
             }
 
             // Get all brain layers the bot currently has
-            Dictionary<int, AICoreLayer<BotLogicDecision>> botBrainLayerDictionary = botOwner.Brain.BaseBrain._layers;
+            var botBrainLayerDictionary = botOwner.Brain.BaseBrain._layers;
 
             int layerIndexToRemove = -1;
 
@@ -104,7 +104,7 @@ namespace DrakiaXYZ.BigBrain.Internal
             }
 
             // Get all brain layers the bot currently has
-            Dictionary<int, AICoreLayer<BotLogicDecision>> botBrainLayerDictionary = botOwner.Brain.BaseBrain._layers;
+            var botBrainLayerDictionary = botOwner.Brain.BaseBrain._layers;
 
             List<BrainManager.ExcludedLayerInfo> restoredLayers = new List<BrainManager.ExcludedLayerInfo>();
 

@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using DrakiaXYZ.BigBrain.Brains;
 using DrakiaXYZ.BigBrain.Internal;
 using EFT;
@@ -14,6 +18,39 @@ namespace DrakiaXYZ.BigBrain.Patches
      **/
     internal class BotBaseBrainActivatePatch : ModulePatch
     {
+#if SPT5_IL2CPP
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.DeclaredMethod(typeof(AICoreStrategy<BotLogicDecision>),
+                nameof(AICoreStrategy<BotLogicDecision>.Activate), new[] { typeof(AICoreAgentBase) });
+        }
+
+        [PatchPrefix]
+        public static void PatchPrefix(AICoreStrategy<BotLogicDecision> __instance)
+        {
+            var brain = __instance.TryCast<BaseBrain>();
+            var owner = brain?._owner;
+            if (owner == null)
+                return;
+
+            foreach (var layerInfo in BrainManager.Instance.CustomLayers.Values)
+            {
+                try
+                {
+                    if (!layerInfo.AffectsBot(owner))
+                        continue;
+
+                    var layer = new CustomLayerWrapper(layerInfo.customLayerType, owner, layerInfo.customLayerPriority);
+                    if (!brain.TryAddLayer(layerInfo.customLayerId, layer, true))
+                        Logger.LogWarning($"Could not add BigBrain layer {layerInfo.customLayerType.FullName} to {owner.name}");
+                }
+                catch (Exception error)
+                {
+                    Logger.LogError($"Could not add BigBrain layer {layerInfo.customLayerType.FullName}: {error}");
+                }
+            }
+        }
+#else
         private static FieldInfo _botOwnerField;
         private static MethodInfo _addLayerMethod;
         protected override MethodBase GetTargetMethod()
@@ -58,5 +95,6 @@ namespace DrakiaXYZ.BigBrain.Patches
                 Logger.LogError(ex);
             }
         }
+#endif
     }
 }

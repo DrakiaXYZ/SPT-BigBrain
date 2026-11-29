@@ -2,30 +2,57 @@
 using DrakiaXYZ.BigBrain.Patches;
 using DrakiaXYZ.BigBrain.VersionChecker;
 using System;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+#if SPT5_IL2CPP
+using BepInEx.Unity.IL2CPP;
+using DrakiaXYZ.BigBrain.Internal;
+using Il2CppInterop.Runtime.Injection;
+#endif
 
 namespace DrakiaXYZ.BigBrain
 {
-    [BepInPlugin("xyz.drakia.bigbrain", "DrakiaXYZ-BigBrain", "1.5.0")]
-#if !DEBUG
+    [BepInPlugin("xyz.drakia.bigbrain", BigBrainPlugin.PluginName, BigBrainPlugin.PluginVersion)]
+#if SPT5_IL2CPP
+    [BepInDependency("com.sptushonka.core", "5.0.0")]
+#elif !DEBUG
     [BepInDependency("com.SPT.core", "4.1.0")]
 #endif
+#if SPT5_IL2CPP
+    internal class BigBrainPlugin : BasePlugin
+#else
     internal class BigBrainPlugin : BaseUnityPlugin
+#endif
     {
+        private const string PluginName = "DrakiaXYZ-BigBrain";
+        private const string PluginVersion = "1.5.0";
+
         // This needs to be initialized because other mods could interact with BrainManager before this plugin has loaded
-        internal static BepInEx.Logging.ManualLogSource BigBrainLogger { get; private set; } = new BepInEx.Logging.ManualLogSource("DrakiaXYZ-BigBrain");
+        internal static ManualLogSource BigBrainLogger { get; private set; } = new ManualLogSource(PluginName);
 
-        public void Awake()
+#if SPT5_IL2CPP
+        public override void Load() => Initialize(Log, null);
+#else
+        public void Awake() => Initialize(Logger, Config);
+#endif
+
+        private void Initialize(ManualLogSource logger, ConfigFile config)
         {
-            Logger.LogInfo("Loading: DrakiaXYZ-BigBrain");
-            BigBrainLogger = Logger;
+            logger.LogInfo($"Loading: {PluginName}");
+            BigBrainLogger = logger;
 
-            if (!TarkovVersion.CheckEftVersion(Logger, Info, Config))
+            if (!TarkovVersion.CheckEftVersion(logger, PluginName, PluginVersion, config))
             {
                 throw new Exception($"Invalid EFT Version");
             }
 
             try
             {
+#if SPT5_IL2CPP
+                ClassInjector.RegisterTypeInIl2Cpp<NativeActionData>();
+                ClassInjector.RegisterTypeInIl2Cpp<CustomLayerWrapper>();
+                ClassInjector.RegisterTypeInIl2Cpp<CustomLogicWrapper>();
+#endif
                 new BotBaseBrainActivatePatch().Enable();
                 new BotBrainCreateLogicNodePatch().Enable();
 
@@ -38,11 +65,11 @@ namespace DrakiaXYZ.BigBrain
             }
             catch (Exception ex)
             {
-                Logger.LogError($"{GetType().Name}: {ex}");
+                logger.LogError($"{GetType().Name}: {ex}");
                 throw;
             }
 
-            Logger.LogInfo("Completed: DrakiaXYZ-BigBrain");
+            logger.LogInfo($"Completed: {PluginName}");
         }
     }
 }

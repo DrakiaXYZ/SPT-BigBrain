@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using DrakiaXYZ.BigBrain.Brains;
 using DrakiaXYZ.BigBrain.Internal;
 using EFT;
@@ -20,12 +24,21 @@ namespace DrakiaXYZ.BigBrain.Patches
             return AccessTools.GetDeclaredMethods(typeof(StandartBotBrain)).Single(x =>
             {
                 var parms = x.GetParameters();
+#if SPT5_IL2CPP
+                return x.ReturnType == typeof(AICoreNode) && parms.Length == 1 &&
+                    parms[0].ParameterType == typeof(BotLogicDecision) && parms[0].Name == "decision";
+#else
                 return (parms.Length == 1 && parms[0].ParameterType == typeof(BotLogicDecision) && parms[0].Name == "decision");
+#endif
             });
         }
 
         [PatchPrefix]
+#if SPT5_IL2CPP
+        public static bool PatchPrefix(StandartBotBrain __instance, BotLogicDecision decision, ref AICoreNode __result)
+#else
         public static bool PatchPrefix(StandartBotBrain __instance, BotLogicDecision decision, ref object __result)
+#endif
         {
 #if DEBUG
             try

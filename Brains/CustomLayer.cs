@@ -40,7 +40,11 @@ namespace DrakiaXYZ.BigBrain.Brains
             }
         }
 
+#if SPT5_IL2CPP
+        public class ActionData
+#else
         public class ActionData : CoreActionResultParams
+#endif
         {
 
         }

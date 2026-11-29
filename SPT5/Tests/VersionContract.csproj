@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);SPT5_IL2CPP</DefineConstants>
+    <FileVersion>1.0.0.48982</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../VersionChecker/TarkovVersion.cs" />
+    <AssemblyAttribute Include="DrakiaXYZ.BigBrain.VersionChecker.TarkovVersion">
+      <_Parameter1>48982</_Parameter1>
+      <_Parameter1_TypeName>System.Int32</_Parameter1_TypeName>
+    </AssemblyAttribute>
+    <Reference Include="BepInEx.Core">
+      <HintPath>$(BepInExCorePath)/BepInEx.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="SemanticVersioning">
+      <HintPath>$(BepInExCorePath)/SemanticVersioning.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

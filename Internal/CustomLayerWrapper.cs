@@ -5,6 +5,9 @@ using HarmonyLib;
 using System;
 using System.Reflection;
 using System.Collections;
+#if SPT5_IL2CPP
+using Il2CppInterop.Runtime.Injection;
+#endif
 
 namespace DrakiaXYZ.BigBrain.Internal
 {
@@ -17,8 +20,19 @@ namespace DrakiaXYZ.BigBrain.Internal
         private AICoreActionEnd endAction = new AICoreActionEnd("Base logic", true);
         private AICoreActionEnd continueAction = new AICoreActionEnd(null, false);
 
+#if SPT5_IL2CPP
+        public CustomLayerWrapper(IntPtr pointer) : base(pointer) { }
+
+        public CustomLayerWrapper(Type customLayerType, BotOwner bot, int priority)
+            : this(ClassInjector.DerivedConstructorPointer<CustomLayerWrapper>())
+#else
         public CustomLayerWrapper(Type customLayerType, BotOwner bot, int priority) : base(bot, priority)
+#endif
         {
+#if SPT5_IL2CPP
+            ClassInjector.DerivedConstructorBody(this);
+            ClassInjector.InvokeBaseConstructor<BaseLogicLayer>(this, bot, priority);
+#endif
             Logger = BepInEx.Logging.Logger.CreateLogSource(GetType().Name);
             customLayer = (CustomLayer)Activator.CreateInstance(customLayerType, new object[] { bot, priority });
         }
@@ -45,7 +59,12 @@ namespace DrakiaXYZ.BigBrain.Internal
                 BrainManager.Instance.CustomLogicList.Add(action.Type);
             }
 
-            return new AICoreActionResult<BotLogicDecision, CoreActionResultParams>((BotLogicDecision)logicId, action.Reason, action.Data);
+#if SPT5_IL2CPP
+            var data = action.Data == null ? null : new NativeActionData(action.Data);
+#else
+            var data = action.Data;
+#endif
+            return new AICoreActionResult<BotLogicDecision, CoreActionResultParams>((BotLogicDecision)logicId, action.Reason, data);
         }
 
         public override string Name()
@@ -97,7 +116,11 @@ namespace DrakiaXYZ.BigBrain.Internal
         private void StopCurrentLogic()
         {
             customLayer.CurrentAction = null;
-            CustomLogicWrapper logicInstance = GetLogicInstance(_owner) as CustomLogicWrapper;
+#if SPT5_IL2CPP
+            var logicInstance = GetLogicInstance(_owner)?.TryCast<CustomLogicWrapper>();
+#else
+            var logicInstance = GetLogicInstance(_owner) as CustomLogicWrapper;
+#endif
             if (logicInstance != null)
             {
                 logicInstance.Stop();

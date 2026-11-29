@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DrakiaXYZ-BigBrain</AssemblyName>
+    <RootNamespace>DrakiaXYZ.BigBrain</RootNamespace>
+    <Version>1.5.0</Version>
+    <DefineConstants>$(DefineConstants);SPT5_IL2CPP</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Spt5ReflectionDir Condition="'$(Spt5ReflectionDir)' == ''">$(Spt5GameDir)/BepInEx/plugins/sptushonka</Spt5ReflectionDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../BigBrainPlugin.cs;../Utils.cs;../Brains/**/*.cs;../Internal/**/*.cs;../Patches/**/*.cs;../VersionChecker/**/*.cs" />
+    <AssemblyAttribute Include="DrakiaXYZ.BigBrain.VersionChecker.TarkovVersion">
+      <_Parameter1>$(Spt5EftBuild)</_Parameter1>
+      <_Parameter1_TypeName>System.Int32</_Parameter1_TypeName>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <LoaderAssembly Include="BepInEx.Core;BepInEx.Unity.IL2CPP;0Harmony;Il2CppInterop.Runtime;SemanticVersioning" />
+    <GameAssembly Include="Assembly-CSharp;Assembly-CSharp-firstpass;DissonanceVoip;Il2Cppmscorlib;Il2CppSystem;UnityEngine.CoreModule" />
+
+    <Reference Include="@(LoaderAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/core/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/interop/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SPTushonka.Reflection">
+      <HintPath>$(Spt5ReflectionDir)/SPTushonka.Reflection.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="ValidateSpt5References" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Spt5GameDir)' == '' or !$([System.IO.Path]::IsPathRooted('$(Spt5GameDir)'))"
+           Text="Pass an absolute Spt5GameDir containing the matching SPT 5 BEM reference set." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Spt5EftBuild)', '^[1-9][0-9]{0,8}$'))"
+           Text="Pass the positive EFT build number that matches the supplied BEM reference set with Spt5EftBuild." />
+    <ItemGroup>
+      <MissingSpt5Reference Include="@(Reference)" Condition="!Exists('%(Reference.HintPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingSpt5Reference)' != ''"
+           Text="Missing SPT 5 references: @(MissingSpt5Reference->'%(HintPath)', ', ')" />
+  </Target>
+</Project>

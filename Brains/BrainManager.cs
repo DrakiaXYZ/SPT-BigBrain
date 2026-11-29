@@ -276,7 +276,12 @@ namespace DrakiaXYZ.BigBrain.Brains
             }
 
             AICoreLayer<BotLogicDecision> activeLayer = botBrainStrategy.CurLayerInfo;
+#if SPT5_IL2CPP
+            var customLayerWrapper = activeLayer?.TryCast<CustomLayerWrapper>();
+            if (customLayerWrapper != null)
+#else
             if (activeLayer is CustomLayerWrapper customLayerWrapper)
+#endif
             {
                 return customLayerWrapper.CustomLayer();
             }
@@ -297,7 +302,12 @@ namespace DrakiaXYZ.BigBrain.Brains
             }
 
             AICoreNode activeLogic = CustomLayerWrapper.GetLogicInstance(botOwner);
+#if SPT5_IL2CPP
+            var customLogicWrapper = activeLogic?.TryCast<CustomLogicWrapper>();
+            if (customLogicWrapper != null)
+#else
             if (activeLogic is CustomLogicWrapper customLogicWrapper)
+#endif
             {
                 return customLogicWrapper.CustomLogic();
             }

@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using DrakiaXYZ.BigBrain.Internal;
 using EFT;
 using HarmonyLib;
@@ -13,6 +17,46 @@ namespace DrakiaXYZ.BigBrain.Patches
      **/
     internal class BotBaseBrainUpdatePatch : ModulePatch
     {
+#if SPT5_IL2CPP
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.DeclaredMethod(typeof(AICoreStrategy<BotLogicDecision>),
+                nameof(AICoreStrategy<BotLogicDecision>.Update),
+                new[] { typeof(AICoreActionResult<BotLogicDecision, CoreActionResultParams>) });
+        }
+
+        [PatchPrefix]
+        public static bool PatchPrefix(AICoreStrategy<BotLogicDecision> __instance,
+            AICoreActionResult<BotLogicDecision, CoreActionResultParams> prevResult,
+            ref Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>> __result)
+        {
+            var activeLayerList = __instance._activeLayers;
+            if (activeLayerList != null)
+            {
+                var activeLayer = __instance.CurLayer;
+                for (int i = 0; i < activeLayerList.Count; i++)
+                {
+                    var layer = activeLayerList[i];
+                    if (!layer.ShallUseNow())
+                        continue;
+
+                    if (activeLayer == null || layer.Pointer != activeLayer.Pointer)
+                    {
+                        activeLayer?.TryCast<CustomLayerWrapper>()?.Stop();
+                        __instance.CurLayer = layer;
+                        __instance.OnLayerChangedToField?.Invoke(layer);
+                        layer.TryCast<CustomLayerWrapper>()?.Start();
+                    }
+
+                    __result = layer.Update(new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>(prevResult));
+                    return false;
+                }
+            }
+
+            __result = new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>();
+            return false;
+        }
+#else
         private static MethodInfo _activeLayerGetter;
         private static MethodInfo _activeLayerSetter;
         private static FieldInfo _activeLayerListField;
@@ -103,5 +147,6 @@ namespace DrakiaXYZ.BigBrain.Patches
             }
 #endif
         }
+#endif
     }
 }
